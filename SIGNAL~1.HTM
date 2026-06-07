@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Signal Growth Engine — Interactive Prototype</title>
+<style>
+  :root{
+    --navy:#0f1b2d;
+    --navy2:#16263e;
+    --blue:#2f8fe0;
+    --blue-pale:#eaf4fd;
+    --pink:#ef4060;
+    --pink-pale:#fdeaee;
+    --teal:#22b8a0;
+    --teal-pale:#e7f8f5;
+    --amber:#f5a623;
+    --amber-pale:#fef3e2;
+    --ink:#1c2733;
+    --muted:#5b6b7c;
+    --line:#dfe6ee;
+    --bg:#f6f8fb;
+    --card:#ffffff;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    line-height:1.5;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 24px 60px;}
+
+  /* HEADER */
+  .hero{
+    background:linear-gradient(135deg,var(--navy) 0%,#1a3354 100%);
+    border-radius:18px;
+    color:#fff;
+    padding:34px 36px;
+    margin-bottom:22px;
+    position:relative;
+    overflow:hidden;
+  }
+  .hero::after{
+    content:"";
+    position:absolute; right:-60px; top:-60px;
+    width:220px;height:220px;border-radius:50%;
+    background:radial-gradient(circle,rgba(47,143,224,.35),transparent 70%);
+  }
+  .badge{
+    display:inline-block;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);
+    border-radius:999px;padding:5px 14px;font-size:12.5px;letter-spacing:.04em;text-transform:uppercase;
+    margin-bottom:14px;
+  }
+  .hero h1{margin:0 0 8px;font-size:30px;letter-spacing:-.01em;}
+  .hero p{margin:0;color:#cfe0f2;max-width:760px;font-size:15px;}
+  .logo-chip{
+    display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);
+    border-radius:10px;padding:6px 12px;font-weight:700;font-size:14px;margin-top:16px;
+  }
+  .logo-chip span.dot{
+    background:var(--blue);color:#fff;border-radius:50%;width:20px;height:20px;
+    display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;
+  }
+
+  /* TABS */
+  .tabs{
+    display:flex;gap:6px;flex-wrap:wrap;
+    background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;
+    margin-bottom:22px; position:sticky; top:12px; z-index:10;
+    box-shadow:0 6px 20px rgba(15,27,45,.06);
+  }
+  .tab-btn{
+    appearance:none;border:none;background:transparent;color:var(--muted);
+    font-size:14px;font-weight:600;padding:11px 16px;border-radius:10px;cursor:pointer;
+    transition:.15s ease; flex:1; min-width:140px;
+  }
+  .tab-btn:hover{background:var(--blue-pale);color:var(--blue);}
+  .tab-btn.active{background:var(--navy);color:#fff;}
+
+  /* MOBILE: tabs and stepper become single-row horizontal scrollers
+     instead of wrapping into multiple rows (which made taps land on the
+     wrong button under the sticky bar on small screens). */
+  @media (max-width:680px){
+    .tabs{
+      position:static; flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch;
+      scroll-snap-type:x proximity; padding:6px;
+    }
+    .tab-btn{flex:0 0 auto; min-width:0; white-space:nowrap; scroll-snap-align:start; padding:10px 14px; font-size:13px;}
+    .stepper{flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; scroll-snap-type:x proximity; padding-bottom:4px;}
+    .step-dot{flex:0 0 auto; min-width:108px; white-space:nowrap; scroll-snap-align:start;}
+    .hero{padding:24px 20px;}
+    .hero h1{font-size:24px;}
+    .nav-row{gap:8px;}
+    .nav-btn{flex:1; padding:10px 10px; font-size:13px;}
+  }
+
+  .panel{display:none;}
+  .panel.active{display:block; animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+  h2.section-title{font-size:22px;margin:0 0 6px;letter-spacing:-.01em;}
+  p.section-sub{color:var(--muted);margin:0 0 22px;font-size:14.5px;max-width:760px;}
+
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:20px 22px;margin-bottom:16px;
+  }
+  .card h3{margin:0 0 10px;font-size:16px;}
+  .card h4{margin:14px 0 6px;font-size:13.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;}
+
+  /* PIPELINE */
+  .pipeline{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:18px 0 8px;}
+  .pl-stage{
+    flex:1; min-width:118px; background:var(--blue-pale); border:1px solid #cfe3f7;
+    border-radius:12px; padding:13px 12px; text-align:center; position:relative;
+  }
+  .pl-stage b{display:block;font-size:13px;color:var(--navy);margin-bottom:3px;}
+  .pl-stage span{font-size:11.5px;color:var(--muted);}
+  .pl-stage.loop{background:var(--pink-pale);border-color:#f6c9d2;}
+  .pl-arrow{align-self:center;color:#9fb4c9;font-size:18px;}
+  .loop-note{
+    margin-top:10px;font-size:12.5px;color:var(--pink);font-style:italic;text-align:right;
+  }
+
+  .principle-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:6px;}
+  .principle{
+    border:1px solid var(--line);border-radius:12px;padding:13px 15px;background:#fbfcfe;
+  }
+  .principle b{display:block;font-size:13.5px;margin-bottom:3px;color:var(--navy);}
+  .principle span{font-size:13px;color:var(--muted);}
+
+  /* WORKED EXAMPLE STEPPER */
+  .stepper{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px;}
+  .step-dot{
+    flex:1;min-width:96px;text-align:center;padding:9px 6px;border-radius:10px;
+    border:1px solid var(--line);background:#fff;cursor:pointer;font-size:12px;font-weight:700;
+    color:var(--muted);transition:.15s;
+  }
+  .step-dot:hover{border-color:var(--blue);color:var(--blue);}
+  .step-dot.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+  .step-dot small{display:block;font-weight:500;font-size:10.5px;margin-top:2px;opacity:.8;}
+
+  .nav-row{display:flex;justify-content:space-between;margin-top:18px;}
+  .nav-btn{
+    appearance:none;border:1px solid var(--line);background:#fff;border-radius:10px;
+    padding:10px 18px;font-weight:600;font-size:13.5px;color:var(--navy);cursor:pointer;
+  }
+  .nav-btn:hover{border-color:var(--blue);color:var(--blue);}
+  .nav-btn:disabled{opacity:.35;cursor:not-allowed;}
+
+  .entry-banner{
+    background:var(--amber-pale);border:1px solid #f3dcb0;border-radius:12px;
+    padding:14px 18px;margin-bottom:16px;font-size:14px;
+  }
+  .entry-banner b{color:#9a6a10;}
+
+  .tag{
+    display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+    border-radius:999px;padding:3px 10px;margin:0 6px 6px 0;
+  }
+  .tag.blue{background:var(--blue-pale);color:var(--blue);}
+  .tag.pink{background:var(--pink-pale);color:var(--pink);}
+  .tag.teal{background:var(--teal-pale);color:#118a76;}
+  .tag.amber{background:var(--amber-pale);color:#9a6a10;}
+
+  dl.kv{display:grid;grid-template-columns:170px 1fr;gap:8px 16px;margin:8px 0 0;font-size:13.5px;}
+  dl.kv dt{color:var(--muted);font-weight:600;}
+  dl.kv dd{margin:0;}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;}
+  table th,table td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;}
+  table th{background:#f1f5f9;font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);}
+  table td.num{text-align:center;font-variant-numeric:tabular-nums;}
+  tr.winner td{background:var(--teal-pale);font-weight:700;}
+  tr.winner td:first-child::after{content:" 🏆";}
+
+  .opt-list{display:grid;gap:10px;margin-top:8px;}
+  .opt{
+    border:1px solid var(--line);border-radius:10px;padding:11px 14px;font-size:13.5px;background:#fbfcfe;
+  }
+  .opt b{display:block;color:var(--navy);margin-bottom:2px;}
+
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media (max-width:760px){.two-col{grid-template-columns:1fr;} dl.kv{grid-template-columns:140px 1fr;}}
+
+  /* TEMPLATES */
+  .tmpl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;}
+  .tmpl-card{border:1px dashed #b9c9da;border-radius:12px;padding:16px;background:#fbfcfe;}
+  .tmpl-card h4{margin-top:0;color:var(--navy);text-transform:none;letter-spacing:0;font-size:14.5px;}
+  .tmpl-card ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--ink);}
+  .tmpl-card li{margin-bottom:4px;}
+  .field-stub{
+    display:block;background:#fff;border:1px solid var(--line);border-radius:6px;
+    padding:6px 9px;margin-top:5px;font-size:12px;color:var(--muted);font-style:italic;
+  }
+
+  /* AUTOMATION */
+  .who-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;}
+  .who-col{padding:16px 18px;}
+  .who-col.ai{background:var(--blue-pale);}
+  .who-col.human{background:var(--pink-pale);}
+  .who-col h4{margin:0 0 8px;text-transform:none;letter-spacing:0;font-size:14px;}
+  .who-col.ai h4{color:#1c5d96;}
+  .who-col.human h4{color:#a32741;}
+  .who-col ul{margin:0;padding-left:18px;font-size:13px;}
+  .who-col li{margin-bottom:5px;}
+  @media (max-width:760px){.who-grid{grid-template-columns:1fr;}}
+
+  .stack-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px;}
+  .stack-item{
+    border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-size:13px;background:#fff;
+  }
+  .stack-item b{display:block;color:var(--navy);font-size:13.5px;}
+  .stack-item span{color:var(--muted);font-size:12px;}
+
+  /* ROADMAP */
+  .road{border-left:3px solid var(--blue);margin-left:10px;padding-left:24px;}
+  .road-step{position:relative;padding-bottom:26px;}
+  .road-step::before{
+    content:"";position:absolute;left:-31px;top:4px;width:14px;height:14px;border-radius:50%;
+    background:var(--blue);border:3px solid #fff;box-shadow:0 0 0 2px var(--blue);
+  }
+  .road-step:last-child{padding-bottom:0;}
+  .road-step h4{margin:0 0 4px;font-size:15px;color:var(--navy);text-transform:none;letter-spacing:0;}
+  .road-step .when{font-size:12px;color:var(--blue);font-weight:700;text-transform:uppercase;letter-spacing:.04em;}
+  .road-step p{margin:4px 0 0;font-size:13.5px;color:var(--ink);max-width:680px;}
+  .road-step ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--muted);}
+
+  footer{margin-top:30px;text-align:center;color:var(--muted);font-size:12px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <span class="badge">Prototype · prepared for Ac2ality</span>
+    <h1>The Signal Growth Engine, in motion</h1>
+    <p>An interactive walkthrough of how raw signals — news, trends, assets, campaign cues — could move through
+       a disciplined, partly-automated pipeline into tested content, channel, vertical, or no-expansion decisions.
+       Built directly from the Signal: From Theory to Action framework, with one real signal run end-to-end so you can see exactly what each stage would produce.</p>
+    <div class="logo-chip"><span class="dot">2</span> Signal Growth Engine — Working Prototype</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="engine">The Engine</button>
+    <button class="tab-btn" data-tab="example">Worked Example</button>
+    <button class="tab-btn" data-tab="templates">Templates</button>
+    <button class="tab-btn" data-tab="automation">Automation Design</button>
+    <button class="tab-btn" data-tab="roadmap">Roadmap</button>
+  </div>
+
+  <!-- ============ TAB 1: ENGINE ============ -->
+  <div class="panel active" id="panel-engine">
+    <h2 class="section-title">How the engine is built to run</h2>
+    <p class="section-sub">Eight sequential stages turn any meaningful input into a governed, testable decision — and a learning loop feeds every result back into Diagnosis, so the engine gets smarter with each cycle.</p>
+
+    <div class="card">
+      <h3>The pipeline</h3>
+      <div class="pipeline">
+        <div class="pl-stage"><b>Entry</b><span>Asset · news · trend · campaign signal</span></div>
+        <div class="pl-arrow">→</div>
+        <div class="pl-stage"><b>Signal Find</b><span>Capture, extract, condense</span></div>
+        <div class="pl-arrow">→</div>
+        <div class="pl-stage"><b>Signal Diagnosis</b><span>Audience · JTBD · risk</span></div>
+        <div class="pl-arrow">→</div>
+        <div class="pl-stage"><b>Signal Direction</b><span>Decision Point 1 — A / B / C</span></div>
+      </div>
+      <div class="pipeline">
+        <div class="pl-stage"><b>Signal Options</b><span>3–5 concrete candidates</span></div>
+        <div class="pl-arrow">→</div>
+        <div class="pl-stage"><b>Signal Score</b><span>Weighted scorecard</span></div>
+        <div class="pl-arrow">→</div>
+        <div class="pl-stage"><b>Signal Route</b><span>Decision Point 2 — pick & produce</span></div>
+        <div class="pl-arrow">→</div>
+        <div class="pl-stage loop"><b>Test &amp; Learn</b><span>Pilot · measure · kill/iterate/scale</span></div>
+      </div>
+      <div class="loop-note">↺ Learning loop: every result is a documented lesson that re-enters Signal Diagnosis — nothing is wasted.</div>
+    </div>
+
+    <div class="card">
+      <h3>The principles that make it disciplined, not generic</h3>
+      <div class="principle-grid">
+        <div class="principle"><b>Leverage before creation</b><span>Reuse, translate, or activate existing intelligence before building from scratch.</span></div>
+        <div class="principle"><b>Diagnosis before direction</b><span>No Signal Direction without a completed Diagnosis Card — misdiagnosis produces misdirected options.</span></div>
+        <div class="principle"><b>Score options, not directions</b><span>Concrete candidates get scored — segments and directions are diagnostic input, not the scored object.</span></div>
+        <div class="principle"><b>Every artifact is testable</b><span>Each routed option ships with a pilot, a metric, a threshold, and a kill/iterate/scale rule.</span></div>
+        <div class="principle"><b>No-expansion is a win</b><span>A well-reasoned decision <em>not</em> to pursue a signal counts as a successful engine output, not a failure.</span></div>
+        <div class="principle"><b>AI assists, humans govern</b><span>AI drafts, scores, and structures. Ac2ality validates sources, makes editorial calls, and owns execution.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TAB 2: WORKED EXAMPLE ============ -->
+  <div class="panel" id="panel-example">
+    <h2 class="section-title">One real signal, run end to end</h2>
+    <p class="section-sub">Click through each stage to see exactly what Claude would draft — and where Ac2ality would step in to confirm, adjust, or approve before anything moves forward.</p>
+
+    <div class="entry-banner">
+      <b>Entry · Actuality signal received 7 June 2026 — </b>
+      Spain's government confirms a new law raising the minimum digital age of consent from 14 to 16, requiring
+      verified parental authorization for under-16s to hold social media accounts. Implementation timeline and
+      platform enforcement mechanics are still being finalized.
+      <span class="tag amber">Actuality Flag: HIGH</span>
+    </div>
+
+    <div class="stepper" id="stepper"></div>
+    <div id="step-content"></div>
+    <div class="nav-row">
+      <button class="nav-btn" id="prevBtn">← Previous stage</button>
+      <button class="nav-btn" id="nextBtn">Next stage →</button>
+    </div>
+  </div>
+
+  <!-- ============ TAB 3: TEMPLATES ============ -->
+  <div class="panel" id="panel-templates">
+    <h2 class="section-title">The reusable artifact set</h2>
+    <p class="section-sub">Every signal that enters the engine produces the same family of documents — so editorial review stays fast and consistent no matter which vertical, channel, or team is handling it. These are the blank shells Claude would populate at each stage.</p>
+
+    <div class="tmpl-grid">
+      <div class="tmpl-card">
+        <h4>📋 Signal Insight Card <span class="tag blue">Signal Find</span></h4>
+        <ul>
+          <li>What the signal is</li>
+          <li>Why it matters</li>
+          <li>What user problem it touches</li>
+          <li>Evidence that exists / evidence missing</li>
+          <li>Actuality Flag (urgency + expiry)</li>
+        </ul>
+        <span class="field-stub">→ AI drafts from raw input · human confirms evidence quality</span>
+      </div>
+      <div class="tmpl-card">
+        <h4>🧭 Signal Diagnosis Card <span class="tag blue">Signal Diagnosis</span></h4>
+        <ul>
+          <li>Audience &amp; segmentation (3-ring lens)</li>
+          <li>Jobs-to-be-Done (practical, emotional, identity, risk-reduction…)</li>
+          <li>Actuality check — genuine urgency?</li>
+          <li>Bridge potential (intergenerational / cross-vertical / cross-cultural)</li>
+          <li>Risk &amp; verification requirements</li>
+        </ul>
+        <span class="field-stub">→ AI maps JTBD + segments · human validates the read on audience need</span>
+      </div>
+      <div class="tmpl-card">
+        <h4>🧪 Signal Options Set <span class="tag teal">Signal Options</span></h4>
+        <ul>
+          <li>3–5 route-specific candidates</li>
+          <li>Each tagged: existing-channel, bridge, new-channel test, new-vertical hypothesis, utility, or no-expansion</li>
+          <li>Each specific enough to score and route</li>
+        </ul>
+        <span class="field-stub">→ AI generates the shortlist · human can add, merge, or cut options</span>
+      </div>
+      <div class="tmpl-card">
+        <h4>📊 Ranked Option Scorecard <span class="tag teal">Signal Score</span></h4>
+        <ul>
+          <li>Weighted criteria, scored 1–5 per option</li>
+          <li>Weighted totals + rank order</li>
+          <li>High-risk options flagged or blocked pending verification</li>
+          <li>v1 weights — recalibrate after first 10 signals against editorial judgment</li>
+        </ul>
+        <span class="field-stub">→ AI pre-scores against the rubric · human is the tie-breaker and sense-check</span>
+      </div>
+      <div class="tmpl-card">
+        <h4>🚀 Route Artifact <span class="tag pink">Signal Route</span></h4>
+        <ul>
+          <li>Brief · hypothesis card · utility card · product/tool concept · or No-Expansion Memo</li>
+          <li>Names the channel, vertical, format, talent, and tone</li>
+          <li>Always a named, executable document — never a general direction</li>
+        </ul>
+        <span class="field-stub">→ AI drafts the named artifact · human approves before production starts</span>
+      </div>
+      <div class="tmpl-card">
+        <h4>🔁 Test &amp; Learn Lesson <span class="tag pink">Test &amp; Learn</span></h4>
+        <ul>
+          <li>Pilot scope, metric, and threshold</li>
+          <li>Result vs. threshold</li>
+          <li>Kill / iterate / scale call</li>
+          <li>Documented lesson — written to feed back into Diagnosis</li>
+        </ul>
+        <span class="field-stub">→ AI structures the pilot + drafts the lesson · human runs the pilot and makes the call</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TAB 4: AUTOMATION DESIGN ============ -->
+  <div class="panel" id="panel-automation">
+    <h2 class="section-title">What runs itself, and what stays in human hands</h2>
+    <p class="section-sub">The split follows Ac2ality's own governance rule: <em>AI assists, humans govern.</em> Claude does the structuring, drafting, and scoring; Ac2ality validates sources, makes the calls, and owns execution and publishing.</p>
+
+    <div class="card">
+      <h3>Division of labor across the pipeline</h3>
+      <div class="who-grid">
+        <div class="who-col ai">
+          <h4>🤖 What Claude drafts and structures</h4>
+          <ul>
+            <li>Classifies incoming signals and raises Actuality Flags</li>
+            <li>Drafts Insight &amp; Diagnosis Cards from raw inputs (assets, articles, transcripts, trend feeds)</li>
+            <li>Maps JTBD categories and the three-ring segmentation lens</li>
+            <li>Proposes the Path A/B/C direction with reasoning attached</li>
+            <li>Generates the 3–5 option shortlist per signal</li>
+            <li>Pre-scores options against the weighted rubric</li>
+            <li>Drafts the named route artifact (brief, hypothesis card, memo…) in-house format</li>
+            <li>Structures pilot plans and drafts the post-pilot lesson for the loop</li>
+            <li>Maintains a live tracker of every signal's stage, owner, and status</li>
+          </ul>
+        </div>
+        <div class="who-col human">
+          <h4>🧑‍💼 What stays with Ac2ality</h4>
+          <ul>
+            <li>Confirms evidence and verifies facts before anything proceeds</li>
+            <li>Approves the Diagnosis before Direction is triggered (hard gate)</li>
+            <li>Makes the final Path A/B/C call — Claude's read is a recommendation, not a decision</li>
+            <li>Adjusts or extends the option set based on editorial judgment and market feel</li>
+            <li>Breaks ties and overrides scores where intuition and experience say otherwise</li>
+            <li>Approves the Route artifact before production begins — the only point where money and reputation are committed</li>
+            <li>Runs the pilot, reads the results in context, and makes the kill/iterate/scale call</li>
+            <li>Owns publishing, talent relationships, and brand voice at every step</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Where it plugs into the stack you already run</h3>
+      <p class="section-sub" style="margin-bottom:6px;">No new platform to learn — the engine drafts into the tools already named in your Growth OS backend.</p>
+      <div class="stack-grid">
+        <div class="stack-item"><b>Airtable</b><span>Signal log, Diagnosis &amp; Scorecards, the live decision tracker</span></div>
+        <div class="stack-item"><b>Trello</b><span>Stage-by-stage workflow board — one card per signal moving through gates</span></div>
+        <div class="stack-item"><b>Google Workspace</b><span>Drafted cards, briefs, and memos as reviewable docs</span></div>
+        <div class="stack-item"><b>WhatsApp Business</b><span>Gate notifications — "Diagnosis ready for review", "Scorecard needs a tie-break"</span></div>
+        <div class="stack-item"><b>Zapier</b><span>Connects the stages — a completed Diagnosis auto-creates the Direction task, etc.</span></div>
+        <div class="stack-item"><b>Metricool</b><span>Pulls pilot performance data straight into the Test &amp; Learn lesson draft</span></div>
+        <div class="stack-item"><b>Frame.io</b><span>Production &amp; review once a Route artifact is approved and greenlit</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>The two hard gates — never automated past</h3>
+      <dl class="kv">
+        <dt>Gate 1 — Diagnosis → Direction</dt>
+        <dd>No direction is set until a human has read and confirmed the Diagnosis Card. This is where misreads get caught before they cost production time.</dd>
+        <dt>Gate 2 — Scorecard → Route</dt>
+        <dd>The ranked scorecard informs, but a human selects the artifact and approves it before anything is briefed to production, talent, or spend.</dd>
+      </dl>
+    </div>
+  </div>
+
+  <!-- ============ TAB 5: ROADMAP ============ -->
+  <div class="panel" id="panel-roadmap">
+    <h2 class="section-title">How to bring this online without slowing down</h2>
+    <p class="section-sub">A phased rollout that mirrors the "mouse, not elephant" test — small, fast, reversible steps, each one earning the next.</p>
+
+    <div class="card">
+      <div class="road">
+        <div class="road-step">
+          <span class="when">Phase 0 · Weeks 1–2</span>
+          <h4>Calibrate on the flagship channel only</h4>
+          <p>Run 8–10 real signals (mix of assets, news, and trends) through the engine on the existing flagship vertical. No new verticals yet — the goal is to pressure-test the cards, the scoring weights, and the gates against editorial judgment.</p>
+          <ul><li>Owner: one editorial lead + Claude as drafting partner</li><li>Output: a calibrated v1 scorecard and a working template set</li></ul>
+        </div>
+        <div class="road-step">
+          <span class="when">Phase 1 · Weeks 3–6</span>
+          <h4>Stand up the live tracker and the two gates</h4>
+          <p>Move the signal log into Airtable/Trello with Zapier connecting the stages, and WhatsApp notifications at each gate. Every signal has a visible owner and stage at all times.</p>
+          <ul><li>Owner: ops/backend lead</li><li>Output: a board the whole team can see and trust — no signal goes missing</li></ul>
+        </div>
+        <div class="road-step">
+          <span class="when">Phase 2 · Weeks 7–10</span>
+          <h4>Pilot the bridge play</h4>
+          <p>Use the engine specifically to identify and route 2–3 intergenerational or cross-vertical bridge opportunities — the highest-leverage move identified in your own audience strategy (filling "the booths" without diluting the flagship).</p>
+          <ul><li>Owner: editorial lead + growth lead</li><li>Output: first Test &amp; Learn lessons that validate (or correct) the bridge thesis</li></ul>
+        </div>
+        <div class="road-step">
+          <span class="when">Phase 3 · Months 4–6</span>
+          <h4>Open Path B and the first new-vertical hypotheses</h4>
+          <p>With the engine proven on existing routes, allow it to surface and score genuine new-vertical and new-channel candidates — always as pilots with a kill rule, never as commitments.</p>
+          <ul><li>Owner: leadership + editorial</li><li>Output: a short, evidenced shortlist of vertical bets worth funding</li></ul>
+        </div>
+        <div class="road-step">
+          <span class="when">Phase 4 · Months 6–12</span>
+          <h4>Scale to the 10-vertical cadence</h4>
+          <p>Run the engine in parallel across multiple verticals on the same weekly/event-driven rhythm, with the learning loop compounding: every Test &amp; Learn lesson sharpens the next Diagnosis, and the scorecard weights keep recalibrating against real results.</p>
+          <ul><li>Owner: full team, distributed ownership per the Growth OS model</li><li>Output: the repeatable, low-cost launch system the 10x plan depends on</li></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Prepared as a working prototype to demonstrate feasibility · the engine drafts, Ac2ality decides.</footer>
+</div>
+
+<script>
+// ---- Tabs ----
+const tabBtns = document.querySelectorAll('.tab-btn');
+const panels = document.querySelectorAll('.panel');
+tabBtns.forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    tabBtns.forEach(b=>b.classList.remove('active'));
+    panels.forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+});
+
+// ---- Worked example data ----
+const steps = [
+  {
+    label:'Signal Find', sub:'Insight Card',
+    body:`
+      <div class="card">
+        <h3>📋 Signal Insight Card</h3>
+        <dl class="kv">
+          <dt>What the signal is</dt><dd>Spain confirms a law raising the digital age of consent from 14 to 16 — under-16s will need verified parental authorization to hold social accounts.</dd>
+          <dt>Why it matters</dt><dd>Touches Ac2ality's core (Gen Z 14–29) directly at its youngest edge, and the Millennial parents identified as "the booths" — a single signal that reaches both audiences at once.</dd>
+          <dt>User problem it touches</dt><dd>Younger teens fear losing account access; parents don't understand what they now have to do, by when, or how.</dd>
+          <dt>Evidence that exists</dt><dd>Official government confirmation of the policy direction and headline age threshold.</dd>
+          <dt>Evidence missing</dt><dd>Exact enforcement date; how platforms will implement age verification in practice.</dd>
+        </dl>
+        <h4>Actuality Flag</h4>
+        <span class="tag amber">HIGH — time-sensitive</span>
+        <span class="tag pink">Has an expiry — relevance fades once the rule is implemented and normalized</span>
+      </div>`
+  },
+  {
+    label:'Signal Diagnosis', sub:'Diagnosis Card',
+    body:`
+      <div class="card">
+        <h3>🧭 Signal Diagnosis Card</h3>
+        <div class="two-col">
+          <div>
+            <h4>Audience &amp; segmentation</h4>
+            <p style="font-size:13.5px;margin:4px 0 10px;">Two segments meet on one topic — a textbook <b>intergenerational bridge</b>:</p>
+            <ul style="font-size:13.5px;margin:0 0 10px;padding-left:18px;">
+              <li><b>Teens 14–16</b> — identity &amp; risk-reduction jobs ("will I lose my account, what do I tell my parents")</li>
+              <li><b>Millennial parents 30–44</b> — practical &amp; decision jobs ("what do I actually need to do, by when")</li>
+            </ul>
+            <h4>Jobs-to-be-Done</h4>
+            <p style="font-size:13.5px;margin:4px 0;">Practical · risk-reduction · decision · trust — both segments want the same thing from different seats: <em>"help me understand what changes and what I do about it, fast, from a source I trust."</em></p>
+          </div>
+          <div>
+            <h4>Actuality check</h4>
+            <p style="font-size:13.5px;margin:4px 0 10px;">Genuine — there's a real deadline and a real behavior change required. Not manufactured urgency.</p>
+            <h4>Bridge potential</h4>
+            <p style="font-size:13.5px;margin:4px 0 10px;"><span class="tag teal">Intergenerational</span> High — same topic, two generations, shared JTBD. Exactly the bridge type your own audience strategy flags as the way to "fill the booths" without diluting the flagship.</p>
+            <h4>Risk &amp; verification</h4>
+            <p style="font-size:13.5px;margin:0;">Must confirm exact legal text and effective date before publishing — getting this wrong on a regulatory topic damages trust fast. Legal-accuracy check required ahead of any release.</p>
+          </div>
+        </div>
+      </div>`
+  },
+  {
+    label:'Signal Direction', sub:'Decision Point 1',
+    body:`
+      <div class="card">
+        <h3>🧭 Signal Direction — Decision Point 1</h3>
+        <p style="font-size:14px;">Recommended: <span class="tag blue">Path A — Fit Existing Route</span>, with a bridge lens applied.</p>
+        <p style="font-size:13.5px;color:var(--ink);max-width:680px;">The flagship channel and existing creator network already reach the teen segment; the parent segment can be reached
+        through the same production engine with an adapted tone — no new vertical or channel required yet. This constrains
+        Signal Options to: existing-channel content, and bridge/adaptation formats. A genuinely new "for parents" vertical
+        stays a Path B hypothesis to test later, only if this bridge performs.</p>
+        <p style="font-size:12.5px;color:var(--muted);margin-top:10px;"><b>Human gate:</b> editorial lead confirms this read before Options are generated — a wrong call here misdirects everything downstream.</p>
+      </div>`
+  },
+  {
+    label:'Signal Options', sub:'3–5 candidates',
+    body:`
+      <div class="card">
+        <h3>🧪 Signal Options — Path A candidates</h3>
+        <div class="opt-list">
+          <div class="opt"><b>1 · Flagship explainer</b> "What the new digital consent law means for you" — native Gen Z-facing reel on the flagship channel. <span class="tag blue">existing-channel</span></div>
+          <div class="opt"><b>2 · Intergenerational bridge piece</b> "How to talk to your parents about your accounts under the new law" — paired or duet format reaching both Marta (14–16 analog) and Leo's generation at once. <span class="tag teal">bridge / adaptation</span></div>
+          <div class="opt"><b>3 · Parent-facing utility carousel</b> Step-by-step guide to setting up parental authorization — evergreen, shareable, low production cost. <span class="tag teal">utility</span></div>
+          <div class="opt"><b>4 · Cross-generational creator collab</b> Pairing a trusted Gen Z creator with a parenting-focused Millennial creator for a joint explainer — tests the bridge format itself as a reusable device. <span class="tag blue">existing-channel + format test</span></div>
+          <div class="opt"><b>5 · No-expansion / single post</b> One flagship news post, no series — baseline option if the signal doesn't justify a multi-piece push. <span class="tag pink">no-expansion</span></div>
+        </div>
+      </div>`
+  },
+  {
+    label:'Signal Score', sub:'Ranked Scorecard',
+    body:`
+      <div class="card">
+        <h3>📊 Ranked Option Scorecard <span style="font-weight:400;font-size:12.5px;color:var(--muted);">(weighted 1–5, v1 calibration)</span></h3>
+        <table>
+          <tr><th>Option</th><th>Audience fit <br><span style="font-weight:400;">(25%)</span></th><th>Bridge leverage <br><span style="font-weight:400;">(25%)</span></th><th>Speed / cost <br><span style="font-weight:400;">(20%)</span></th><th>Monetization <br><span style="font-weight:400;">(15%)</span></th><th>Risk (inverse) <br><span style="font-weight:400;">(15%)</span></th><th>Weighted total</th></tr>
+          <tr><td>1 · Flagship explainer</td><td class="num">4</td><td class="num">2</td><td class="num">5</td><td class="num">2</td><td class="num">4</td><td class="num">3.45</td></tr>
+          <tr class="winner"><td>2 · Intergenerational bridge</td><td class="num">5</td><td class="num">5</td><td class="num">3</td><td class="num">4</td><td class="num">3</td><td class="num">4.25</td></tr>
+          <tr><td>3 · Parent utility carousel</td><td class="num">3</td><td class="num">3</td><td class="num">4</td><td class="num">3</td><td class="num">4</td><td class="num">3.35</td></tr>
+          <tr><td>4 · Creator collab</td><td class="num">4</td><td class="num">4</td><td class="num">2</td><td class="num">3</td><td class="num">3</td><td class="num">3.35</td></tr>
+          <tr><td>5 · No-expansion</td><td class="num">2</td><td class="num">1</td><td class="num">5</td><td class="num">1</td><td class="num">5</td><td class="num">2.45</td></tr>
+        </table>
+        <p style="font-size:12.5px;color:var(--muted);margin-top:10px;">Option 2 ranks highest — strong on the two criteria this signal is genuinely unusual for (audience fit <em>and</em> bridge leverage), at acceptable cost and risk. <b>Human gate:</b> the editorial lead can override this ranking; the scorecard makes the trade-off visible, it doesn't make the call.</p>
+      </div>`
+  },
+  {
+    label:'Signal Route', sub:'Decision Point 2',
+    body:`
+      <div class="card">
+        <h3>🚀 Signal Route — Decision Point 2: Bridge Content Brief</h3>
+        <dl class="kv">
+          <dt>Selected option</dt><dd>#2 — Intergenerational bridge piece</dd>
+          <dt>Artifact produced</dt><dd>Named brief: <em>"Talking to your parents about the new social media law"</em> — a paired-format explainer</dd>
+          <dt>Channel &amp; tier</dt><dd>Flagship (Tier 1 · Core), cross-posted via an endorsed sub-brand for parent reach</dd>
+          <dt>Format</dt><dd>60–90s duet / split-screen video — teen perspective and parent perspective on the same facts</dd>
+          <dt>Talent</dt><dd>One existing flagship creator (teen-facing) + one parent-relatable voice sourced via the Atresmedia creator pipeline</dd>
+          <dt>Tone &amp; guardrails</dt><dd>Calm, factual, non-alarmist — a regulatory topic is exactly where trust is won or lost</dd>
+          <dt>Pre-publication checks</dt><dd>Legal text and effective date verified against the official source before the brief is greenlit</dd>
+        </dl>
+        <p style="font-size:12.5px;color:var(--muted);margin-top:10px;"><b>Human gate:</b> nothing is briefed to production or talent until this artifact is reviewed and approved — this is the point where money and reputation are committed.</p>
+      </div>`
+  },
+  {
+    label:'Test & Learn', sub:'Pilot · Lesson',
+    body:`
+      <div class="card">
+        <h3>🔁 Test &amp; Learn</h3>
+        <div class="two-col">
+          <div>
+            <h4>Pilot plan</h4>
+            <dl class="kv">
+              <dt>Scope</dt><dd>Publish on flagship + one endorsed sub-brand; small paid boost to the parent-age cohort only</dd>
+              <dt>Metric</dt><dd>Completion rate + saves/shares specifically from the 30–44 segment (tracked via Metricool)</dd>
+              <dt>Threshold</dt><dd>2× the flagship's baseline engagement rate from that age cohort</dd>
+              <dt>Kill / iterate / scale rule</dt><dd>Below threshold → kill the bridge format for this topic class. Near threshold → iterate tone/length and re-test. Above threshold → scale into a recurring "bridge explainer" slot and brief a Path B hypothesis: a light parent-facing format tested as its own mini-vertical.</dd>
+            </dl>
+          </div>
+          <div>
+            <h4>Documented lesson → back to Diagnosis</h4>
+            <p style="font-size:13.5px;">If the pilot clears the threshold, the lesson written back into Signal Diagnosis would read approximately:</p>
+            <p style="font-size:13.5px;font-style:italic;border-left:3px solid var(--teal);padding-left:12px;color:var(--ink);">"Intergenerational bridges built around regulatory or safety topics significantly out-perform single-audience treatments of the same news. Prioritize this bridge type whenever an actuality signal touches both a youth behavior and a parental decision — and pre-stage paired-talent pairings so the format can be produced at flagship speed."</p>
+            <p style="font-size:12.5px;color:var(--muted);">This sharpens every future Diagnosis on similar signals — the loop closes, and the engine gets smarter.</p>
+          </div>
+        </div>
+      </div>`
+  }
+];
+
+let current = 0;
+const stepperEl = document.getElementById('stepper');
+const contentEl = document.getElementById('step-content');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+
+function renderStepper(){
+  stepperEl.innerHTML = steps.map((s,i)=>
+    `<div class="step-dot ${i===current?'active':''}" data-i="${i}">${i+1} · ${s.label}<small>${s.sub}</small></div>`
+  ).join('');
+  stepperEl.querySelectorAll('.step-dot').forEach(d=>{
+    d.addEventListener('click', ()=>{ current = parseInt(d.dataset.i); render(); });
+  });
+}
+function render(){
+  renderStepper();
+  contentEl.innerHTML = steps[current].body;
+  prevBtn.disabled = current===0;
+  nextBtn.disabled = current===steps.length-1;
+  nextBtn.textContent = current===steps.length-1 ? 'End of pipeline' : 'Next stage →';
+}
+prevBtn.addEventListener('click', ()=>{ if(current>0){current--; render();} });
+nextBtn.addEventListener('click', ()=>{ if(current<steps.length-1){current++; render();} });
+render();
+</script>
+</body>
+</html>
